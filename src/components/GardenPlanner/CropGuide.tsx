@@ -29,7 +29,7 @@ export function CropGuide() {
           Warm Season Crops
         </h2>
         <p style={styles.guideSectionDesc}>
-          Wait until after last frost (May 15) to plant these. They need warm soil and air temperatures.
+          Wait until after your last frost date to plant these. They need warm soil and air temperatures.
         </p>
         <div style={styles.guideGrid}>
           {warmCrops.map(([key, crop]) => (

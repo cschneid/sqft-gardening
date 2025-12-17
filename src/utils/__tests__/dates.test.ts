@@ -9,9 +9,20 @@ describe('dates', () => {
     expect(d.getDate()).toBe(15);
   });
 
+  it('parseDate also accepts MM/DD', () => {
+    const d = parseDate('10/01', 2025);
+    expect(d.getFullYear()).toBe(2025);
+    expect(d.getMonth()).toBe(9);
+    expect(d.getDate()).toBe(1);
+  });
+
   it('formatDateRange formats MM-DD using month abbreviations', () => {
     expect(formatDateRange('04-01')).toBe('Apr 1');
     expect(formatDateRange('10-31')).toBe('Oct 31');
+  });
+
+  it('formatDateRange also accepts MM/DD', () => {
+    expect(formatDateRange('05/15')).toBe('May 15');
   });
 });
 

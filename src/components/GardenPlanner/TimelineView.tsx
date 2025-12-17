@@ -33,14 +33,19 @@ export function TimelineView({ plantings, frostDates }: TimelineViewProps) {
   const today = new Date();
   const todayPosition = (getDayOfYear(today) / 365) * 100;
 
+  const hasPlantings = plantings.length > 0;
+  const labelOffset = hasPlantings ? 200 : 0;
+
   return (
     <div style={styles.timelineContainer}>
       <div style={styles.timelineHeader}>
         <h2 style={styles.timelineTitle}>Growing Season Timeline</h2>
-        <p style={styles.timelineSubtitle}>{plantings.length} crops planned · ~140 day growing season</p>
+        <p style={styles.timelineSubtitle}>
+          {hasPlantings ? `${plantings.length} crops planned` : 'No crops planned'} · ~140 day growing season
+        </p>
       </div>
 
-      <div style={styles.monthBar}>
+      <div style={{ ...styles.monthBar, paddingLeft: `${labelOffset}px` }}>
         {MONTHS.map((month) => (
           <div key={month} style={styles.monthLabel}>
             {month}
@@ -49,31 +54,41 @@ export function TimelineView({ plantings, frostDates }: TimelineViewProps) {
       </div>
 
       <div style={styles.timelineChart}>
-        <div
-          style={{
-            ...styles.frostOverlay,
-            left: 0,
-            width: `${(getDayOfYear(frostDates.lastSpring) / 365) * 100}%`,
-          }}
-        />
-        <div
-          style={{
-            ...styles.frostOverlay,
-            left: `${(getDayOfYear(frostDates.firstFall) / 365) * 100}%`,
-            width: `${100 - (getDayOfYear(frostDates.firstFall) / 365) * 100}%`,
-          }}
-        />
-
-        <div
-          style={{
-            ...styles.todayLine,
-            left: `${todayPosition}%`,
-          }}
-        >
-          <span style={styles.todayLabel}>Today</span>
+        {/* Background Grid */}
+        <div style={{ ...styles.timelineGrid, marginLeft: `${labelOffset}px` }}>
+          {MONTHS.map((m) => (
+            <div key={m} style={styles.gridLine} />
+          ))}
         </div>
 
-        {plantings.length === 0 ? (
+        {/* Global Overlays (Aligned to tracks) */}
+        <div style={{ ...styles.trackArea, left: `${labelOffset}px` }}>
+          <div
+            style={{
+              ...styles.frostOverlay,
+              left: 0,
+              width: `${(getDayOfYear(frostDates.lastSpring) / 365) * 100}%`,
+            }}
+          />
+          <div
+            style={{
+              ...styles.frostOverlay,
+              left: `${(getDayOfYear(frostDates.firstFall) / 365) * 100}%`,
+              width: `${100 - (getDayOfYear(frostDates.firstFall) / 365) * 100}%`,
+            }}
+          />
+
+          <div
+            style={{
+              ...styles.todayLine,
+              left: `${todayPosition}%`,
+            }}
+          >
+            <span style={styles.todayLabel}>Today</span>
+          </div>
+        </div>
+
+        {!hasPlantings ? (
           <div style={styles.emptyTimeline}>
             <p>No crops planted yet!</p>
             <p style={styles.emptyTimelineHint}>Add crops to your beds to see the timeline.</p>
@@ -87,7 +102,7 @@ export function TimelineView({ plantings, frostDates }: TimelineViewProps) {
 
       <div style={styles.timelineLegend}>
         <div style={styles.legendItem}>
-          <div style={{ ...styles.legendSwatch, backgroundColor: 'rgba(100, 181, 246, 0.3)' }} />
+          <div style={{ ...styles.legendSwatch, backgroundColor: 'rgba(100, 181, 246, 0.15)' }} />
           <span>Frost risk period</span>
         </div>
         <div style={styles.legendItem}>

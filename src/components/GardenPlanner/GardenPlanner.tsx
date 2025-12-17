@@ -1,20 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CROPS, type CropKey } from '../../data/crops';
 import type { Bed, SquareCoord, SquareKey } from '../../types/garden';
 import { parseDate } from '../../utils/dates';
+import { useGardenStore } from '../../utils/gardenStore';
 import { BedEditor } from './BedEditor';
 import { CropGuide } from './CropGuide';
 import { CropPicker } from './CropPicker';
+import { FrostDateSection } from './FrostDateSection';
+import { GardenSelector } from './GardenSelector';
 import { styles } from './styles';
 import { TimelineView, type PlantingRow } from './TimelineView';
 
-const DEFAULT_BEDS: Bed[] = [
-  { id: 1, name: 'Bed 1', width: 8, height: 2, squares: {} },
-  { id: 2, name: 'Bed 2', width: 8, height: 2, squares: {} },
-];
-
 export function GardenPlanner() {
-  const [beds, setBeds] = useState<Bed[]>(DEFAULT_BEDS);
+  const {
+    activeGardenId,
+    activeGarden,
+    setActiveGardenBeds,
+  } = useGardenStore();
+
+  const beds = activeGarden.beds;
   const [selectedSquare, setSelectedSquare] = useState<SquareCoord | null>(null);
   const [selectedBed, setSelectedBed] = useState<number | null>(null);
   const [showCropPicker, setShowCropPicker] = useState(false);
@@ -23,9 +27,16 @@ export function GardenPlanner() {
 
   const year = new Date().getFullYear();
 
+  useEffect(() => {
+    // Switching gardens should close any in-flight square selection.
+    setShowCropPicker(false);
+    setSelectedSquare(null);
+    setSelectedBed(null);
+  }, [activeGardenId]);
+
   const addBed = () => {
     const newId = Math.max(...beds.map((b) => b.id), 0) + 1;
-    setBeds([
+    setActiveGardenBeds([
       ...beds,
       {
         id: newId,
@@ -38,16 +49,16 @@ export function GardenPlanner() {
   };
 
   const removeBed = (bedId: number) => {
-    if (beds.length > 1) setBeds(beds.filter((b) => b.id !== bedId));
+    if (beds.length > 1) setActiveGardenBeds(beds.filter((b) => b.id !== bedId));
   };
 
   const updateBedSize = (bedId: number, dimension: 'width' | 'height', value: string) => {
     const numValue = Math.max(1, Math.min(12, parseInt(value) || 1));
-    setBeds(beds.map((bed) => (bed.id === bedId ? { ...bed, [dimension]: numValue } : bed)));
+    setActiveGardenBeds(beds.map((bed) => (bed.id === bedId ? { ...bed, [dimension]: numValue } : bed)));
   };
 
   const updateBedName = (bedId: number, name: string) => {
-    setBeds(beds.map((bed) => (bed.id === bedId ? { ...bed, name } : bed)));
+    setActiveGardenBeds(beds.map((bed) => (bed.id === bedId ? { ...bed, name } : bed)));
   };
 
   const handleSquareClick = (bedId: number, x: number, y: number) => {
@@ -59,7 +70,7 @@ export function GardenPlanner() {
   const assignCrop = (cropKey: CropKey | null) => {
     if (selectedBed === null || !selectedSquare) return;
 
-    setBeds(
+    setActiveGardenBeds(
       beds.map((bed) => {
         if (bed.id !== selectedBed) return bed;
         const key = `${selectedSquare.x}-${selectedSquare.y}` as SquareKey;
@@ -79,7 +90,7 @@ export function GardenPlanner() {
   };
 
   const togglePlantingType = (bedId: number, squareKey: SquareKey) => {
-    setBeds(
+    setActiveGardenBeds(
       beds.map((bed) => {
         if (bed.id !== bedId) return bed;
         const square = bed.squares[squareKey];
@@ -148,15 +159,15 @@ export function GardenPlanner() {
   }, [beds, year]);
 
   const frostDates = {
-    lastSpring: new Date(year, 4, 15), // May 15
-    firstFall: new Date(year, 9, 1), // Oct 1
+    lastSpring: parseDate(activeGarden.frostDates.lastSpring, year),
+    firstFall: parseDate(activeGarden.frostDates.firstFall, year),
   };
 
   const currentCrop: CropKey | null =
-    selectedBed && selectedSquare
+    selectedBed !== null && selectedSquare
       ? (beds
-          .find((b) => b.id === selectedBed)
-          ?.squares[`${selectedSquare.x}-${selectedSquare.y}` as SquareKey]?.crop ?? null)
+        .find((b) => b.id === selectedBed)
+        ?.squares[`${selectedSquare.x}-${selectedSquare.y}` as SquareKey]?.crop ?? null)
       : null;
 
   return (
@@ -165,19 +176,9 @@ export function GardenPlanner() {
         <div style={styles.headerContent}>
           <div style={styles.titleArea}>
             <h1 style={styles.title}>Square Foot Garden Planner</h1>
-            <span style={styles.zone}>Zone 5b · Fort Collins, CO</span>
           </div>
-          <div style={styles.frostInfo}>
-            <span style={styles.frostDate}>
-              <span style={styles.frostLabel}>Last Frost</span>
-              <span style={styles.frostValue}>May 15</span>
-            </span>
-            <span style={styles.frostDivider}>|</span>
-            <span style={styles.frostDate}>
-              <span style={styles.frostLabel}>First Frost</span>
-              <span style={styles.frostValue}>Oct 1</span>
-            </span>
-          </div>
+          <GardenSelector />
+          <FrostDateSection />
         </div>
       </header>
 

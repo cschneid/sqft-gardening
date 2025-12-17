@@ -1,7 +1,7 @@
 import { MONTHS } from '../data/crops';
 
 export function parseDate(dateStr: string, year = new Date().getFullYear()): Date {
-  const [month, day] = dateStr.split('-').map(Number);
+  const [month, day] = dateStr.split(/[-/]/).map(Number);
   return new Date(year, month - 1, day);
 }
 
@@ -12,7 +12,7 @@ export function getDayOfYear(date: Date): number {
 }
 
 export function formatDateRange(dateStr: string): string {
-  const [month, day] = dateStr.split('-').map(Number);
+  const [month, day] = dateStr.split(/[-/]/).map(Number);
   return `${MONTHS[month - 1]} ${day}`;
 }
 
