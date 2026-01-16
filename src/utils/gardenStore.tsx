@@ -19,9 +19,16 @@ type GardenStoreV3 = {
   gardens: Garden[];
 };
 
+type GardenStoreV4 = {
+  version: 4;
+  activeGardenId: string;
+  gardens: Garden[];
+};
+
 const STORAGE_KEY_V1 = 'sqftgarden:gardenStore:v1';
 const STORAGE_KEY_V2 = 'sqftgarden:gardenStore:v2';
 const STORAGE_KEY_V3 = 'sqftgarden:gardenStore:v3';
+const STORAGE_KEY_V4 = 'sqftgarden:gardenStore:v4';
 
 const DEFAULT_FROST_DATES: GardenFrostDates = {
   lastSpring: '05/15',
@@ -32,6 +39,12 @@ function createId(): string {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `g_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function createPlantingId(): string {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function createDefaultBeds(): Bed[] {
@@ -45,10 +58,10 @@ function createDefaultGarden(id: string): Garden {
   return { id, name: 'My Garden', frostDates: DEFAULT_FROST_DATES, beds: createDefaultBeds() };
 }
 
-function createDefaultStore(): GardenStoreV3 {
+function createDefaultStore(): GardenStoreV4 {
   const id = createId();
   return {
-    version: 3,
+    version: 4,
     activeGardenId: id,
     gardens: [createDefaultGarden(id)],
   };
@@ -88,6 +101,24 @@ function normalizeGardens(gardens: unknown[]): Garden[] {
         frostDates: { lastSpring, firstFall },
       } satisfies Garden;
     });
+}
+
+function readStoreFromLocalStorageV4(): GardenStoreV4 | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_V4);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const store = parsed as Partial<GardenStoreV4>;
+    if (store.version !== 4) return null;
+    if (!Array.isArray(store.gardens) || typeof store.activeGardenId !== 'string') return null;
+    if (store.gardens.length === 0) return null;
+    const gardens = normalizeGardens(store.gardens as unknown[]);
+    if (gardens.length === 0) return null;
+    return { version: 4, activeGardenId: store.activeGardenId, gardens };
+  } catch {
+    return null;
+  }
 }
 
 function readStoreFromLocalStorageV3(): GardenStoreV3 | null {
@@ -185,13 +216,15 @@ function readStoreFromLocalStorageV1AndMigrateToV3(): GardenStoreV3 | null {
   return migrated;
 }
 
-function readStoreFromLocalStorage(): GardenStoreV3 | null {
-  return readStoreFromLocalStorageV3() ?? readStoreFromLocalStorageV2AndMigrate() ?? readStoreFromLocalStorageV1AndMigrateToV3();
+function readStoreFromLocalStorage(): GardenStoreV4 | null {
+  // V4 uses a fresh start - no migration from V3 or earlier
+  // Old data structure (single planting per square) is incompatible with V4 (array of plantings)
+  return readStoreFromLocalStorageV4();
 }
 
-function writeStoreToLocalStorage(store: GardenStoreV3) {
+function writeStoreToLocalStorage(store: GardenStoreV4) {
   try {
-    localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(store));
+    localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(store));
   } catch {
     // Ignore quota / privacy mode errors; app still works in-memory.
   }
@@ -202,7 +235,7 @@ type GardenContextType = ReturnType<typeof useGardenStoreInternal>;
 const GardenContext = createContext<GardenContextType | null>(null);
 
 function useGardenStoreInternal() {
-  const [store, setStore] = useState<GardenStoreV3>(() => readStoreFromLocalStorage() ?? createDefaultStore());
+  const [store, setStore] = useState<GardenStoreV4>(() => readStoreFromLocalStorage() ?? createDefaultStore());
 
   useEffect(() => {
     writeStoreToLocalStorage(store);
