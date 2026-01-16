@@ -67,3 +67,28 @@
 - Spec states: "If user tries to add a planting that overlaps... show warning... Allow override if user confirms"
 - Interplanting is a valid gardening technique
 - User has final say on their garden layout
+
+---
+
+## 2026-01-16: Square Data Type Change
+
+**Decision**: Change `squares: Record<SquareKey, SquarePlanting>` to `squares: Record<SquareKey, Planting[]>`
+
+**Rationale**:
+- Each square now holds an array of plantings instead of a single planting
+- Empty squares have `[]` or are absent from the record
+- Allows unlimited succession plantings per square
+- Simpler than nested structures
+
+---
+
+## 2026-01-16: Current Crop Display Logic
+
+**Decision**: Show "current" or "next upcoming" crop in bed square view
+
+**Rationale**:
+- Spec states: "Show the 'current' or 'next upcoming' crop's emoji/color as primary"
+- Implementation: Compare plantings' date ranges to today's date
+- If a planting is "active" (plantDate <= today < harvestEnd), show that one
+- Otherwise show the next planting by plantDate
+- If all past, show the most recent one
