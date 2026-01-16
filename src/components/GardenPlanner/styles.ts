@@ -720,6 +720,269 @@ export const styles: Record<string, CSSProperties> = {
     fontStyle: 'italic',
     lineHeight: 1.4,
   },
+
+  // PlantingCalendar modal styles
+  calendarModal: {
+    backgroundColor: 'white',
+    borderRadius: '16px',
+    maxWidth: '800px',
+    width: '100%',
+    maxHeight: '90vh',
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  calendarContent: {
+    padding: '24px',
+    overflowY: 'auto',
+  },
+  calendarMonthBar: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(9, 1fr)', // March to November
+    marginBottom: '8px',
+  },
+  calendarMonthLabel: {
+    fontSize: '11px',
+    fontWeight: 600,
+    color: '#888',
+    textAlign: 'left',
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+  },
+  calendarTimeline: {
+    position: 'relative',
+    height: '180px',
+    backgroundColor: '#f9f9f9',
+    borderRadius: '8px',
+    border: '1px solid #e0e0e0',
+    cursor: 'crosshair',
+    overflow: 'hidden',
+  },
+  calendarTimelineBar: {
+    position: 'absolute',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    height: '32px',
+    borderRadius: '4px',
+    borderStyle: 'solid',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    padding: '0 8px',
+    cursor: 'pointer',
+    transition: 'all 0.15s',
+    overflow: 'hidden',
+  },
+  calendarBarEmoji: {
+    fontSize: '16px',
+    flexShrink: 0,
+  },
+  calendarBarName: {
+    fontSize: '12px',
+    fontWeight: 500,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  calendarEmptyHint: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    color: '#888',
+    fontSize: '14px',
+    textAlign: 'center',
+  },
+  calendarLegend: {
+    display: 'flex',
+    gap: '24px',
+    marginTop: '16px',
+    flexWrap: 'wrap',
+  },
+
+  // Frost date marker styles
+  frostMarker: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    borderLeft: '2px dashed #64b5f6',
+    zIndex: 5,
+  },
+  frostMarkerLabel: {
+    position: 'absolute',
+    top: '4px',
+    left: '4px',
+    fontSize: '9px',
+    color: '#64b5f6',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+    textTransform: 'uppercase',
+  },
+
+  // Hover date indicator
+  hoverDateIndicator: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: '1px',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    pointerEvents: 'none',
+  },
+  hoverDateLabel: {
+    position: 'absolute',
+    top: '8px',
+    left: '4px',
+    fontSize: '11px',
+    fontWeight: 500,
+    color: '#333',
+    whiteSpace: 'nowrap',
+    backgroundColor: 'white',
+    padding: '2px 6px',
+    borderRadius: '4px',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+  },
+
+  // Planting details panel
+  plantingDetails: {
+    marginTop: '16px',
+    padding: '16px',
+    backgroundColor: '#f5f5f5',
+    borderRadius: '8px',
+  },
+  plantingDetailsHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '8px',
+  },
+  plantingDetailsEmoji: {
+    fontSize: '24px',
+  },
+  plantingDetailsName: {
+    fontSize: '16px',
+    fontWeight: 600,
+  },
+  plantingDetailsInfo: {
+    display: 'flex',
+    gap: '16px',
+    fontSize: '13px',
+    color: '#666',
+    marginBottom: '12px',
+  },
+  seasonGuidance: {
+    fontSize: '13px',
+    marginBottom: '12px',
+  },
+  deletePlantingBtn: {
+    padding: '8px 16px',
+    backgroundColor: '#fee',
+    color: '#c00',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '13px',
+    fontWeight: 500,
+    cursor: 'pointer',
+  },
+
+  // Overlap warning dialog styles
+  overlapWarningOverlay: {
+    position: 'absolute',
+    inset: 0,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
+  },
+  overlapWarning: {
+    backgroundColor: '#fff3e0',
+    border: '1px solid #ffb74d',
+    borderRadius: '8px',
+    padding: '20px',
+    maxWidth: '320px',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+  },
+  overlapWarningText: {
+    margin: '0 0 16px 0',
+    fontSize: '14px',
+    lineHeight: 1.5,
+  },
+  overlapWarningButtons: {
+    display: 'flex',
+    gap: '12px',
+    justifyContent: 'flex-end',
+  },
+  overlapWarningCancel: {
+    padding: '8px 16px',
+    backgroundColor: 'white',
+    border: '1px solid #ddd',
+    borderRadius: '6px',
+    fontSize: '13px',
+    cursor: 'pointer',
+  },
+  overlapWarningConfirm: {
+    padding: '8px 16px',
+    backgroundColor: '#ff9800',
+    color: 'white',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '13px',
+    fontWeight: 500,
+    cursor: 'pointer',
+  },
+
+  // Planting count badge styles
+  plantingBadge: {
+    position: 'absolute',
+    top: '2px',
+    right: '2px',
+    fontSize: '10px',
+    fontWeight: 600,
+    backgroundColor: '#4a7c32',
+    color: 'white',
+    minWidth: '16px',
+    height: '16px',
+    borderRadius: '8px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '0 4px',
+  },
+
+  // Square tooltip styles
+  squareTooltip: {
+    position: 'absolute',
+    bottom: '100%',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    backgroundColor: '#333',
+    color: 'white',
+    fontSize: '11px',
+    padding: '6px 10px',
+    borderRadius: '6px',
+    whiteSpace: 'nowrap',
+    zIndex: 100,
+    marginBottom: '4px',
+    maxWidth: '250px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+
+  // Timeline square label
+  timelineSquareLabel: {
+    fontSize: '11px',
+    color: '#666',
+    marginLeft: '4px',
+  },
+
+  // Timeline bar emoji
+  timelineBarEmoji: {
+    fontSize: '14px',
+    position: 'absolute',
+    left: '4px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+  },
 };
 
 
