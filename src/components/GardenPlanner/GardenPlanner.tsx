@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CROPS, type CropKey } from '../../data/crops';
-import type { Bed, SquareCoord, SquareKey } from '../../types/garden';
-import { parseDate } from '../../utils/dates';
-import { useGardenStore } from '../../utils/gardenStore';
+import type { Bed, Planting, SquareCoord, SquareKey } from '../../types/garden';
+import { calculateHarvestDates, parseDate } from '../../utils/dates';
+import { createPlantingId, useGardenStore } from '../../utils/gardenStore';
 import { BedEditor } from './BedEditor';
 import { CropGuide } from './CropGuide';
 import { CropPicker } from './CropPicker';
 import { FrostDateSection } from './FrostDateSection';
 import { GardenSelector } from './GardenSelector';
+import { PlantingCalendar } from './PlantingCalendar';
 import { styles } from './styles';
-import { TimelineView, type PlantingRow } from './TimelineView';
+import { TimelineView, type SquareTimelineRow } from './TimelineView';
 
 export function GardenPlanner() {
   const {
@@ -21,7 +22,9 @@ export function GardenPlanner() {
   const beds = activeGarden.beds;
   const [selectedSquare, setSelectedSquare] = useState<SquareCoord | null>(null);
   const [selectedBed, setSelectedBed] = useState<number | null>(null);
+  const [showPlantingCalendar, setShowPlantingCalendar] = useState(false);
   const [showCropPicker, setShowCropPicker] = useState(false);
+  const [selectedPlantDate, setSelectedPlantDate] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'garden' | 'timeline' | 'crops'>('garden');
   const [timelineMonth, setTimelineMonth] = useState(new Date().getMonth());
 
@@ -29,9 +32,11 @@ export function GardenPlanner() {
 
   useEffect(() => {
     // Switching gardens should close any in-flight square selection.
+    setShowPlantingCalendar(false);
     setShowCropPicker(false);
     setSelectedSquare(null);
     setSelectedBed(null);
+    setSelectedPlantDate(null);
   }, [activeGardenId]);
 
   const addBed = () => {
@@ -64,98 +69,144 @@ export function GardenPlanner() {
   const handleSquareClick = (bedId: number, x: number, y: number) => {
     setSelectedBed(bedId);
     setSelectedSquare({ x, y });
-    setShowCropPicker(true);
+    setShowPlantingCalendar(true);
   };
 
-  const assignCrop = (cropKey: CropKey | null) => {
-    if (selectedBed === null || !selectedSquare) return;
-
-    setActiveGardenBeds(
-      beds.map((bed) => {
-        if (bed.id !== selectedBed) return bed;
-        const key = `${selectedSquare.x}-${selectedSquare.y}` as SquareKey;
-        const newSquares = { ...bed.squares };
-        if (cropKey) {
-          newSquares[key] = { crop: cropKey, plantingType: 'spring' };
-        } else {
-          delete newSquares[key];
-        }
-        return { ...bed, squares: newSquares };
-      })
-    );
-
-    setShowCropPicker(false);
-    setSelectedSquare(null);
-    setSelectedBed(null);
-  };
-
-  const togglePlantingType = (bedId: number, squareKey: SquareKey) => {
+  // Add a new planting to a square
+  const addPlanting = (bedId: number, squareKey: SquareKey, crop: CropKey, plantDate: string) => {
     setActiveGardenBeds(
       beds.map((bed) => {
         if (bed.id !== bedId) return bed;
-        const square = bed.squares[squareKey];
-        if (!square) return bed;
-        const crop = CROPS[square.crop];
-        if (!crop?.fallPlanting) return bed;
-
+        const existing = bed.squares[squareKey] || [];
+        const newPlanting: Planting = {
+          id: createPlantingId(),
+          crop,
+          plantDate,
+        };
         return {
           ...bed,
           squares: {
             ...bed.squares,
-            [squareKey]: {
-              ...square,
-              plantingType: square.plantingType === 'spring' ? 'fall' : 'spring',
-            },
+            [squareKey]: [...existing, newPlanting],
           },
         };
       })
     );
   };
 
-  const allPlantings = useMemo<PlantingRow[]>(() => {
-    const plantings: PlantingRow[] = [];
+  // Update an existing planting
+  const updatePlanting = (bedId: number, squareKey: SquareKey, plantingId: string, updates: Partial<Planting>) => {
+    setActiveGardenBeds(
+      beds.map((bed) => {
+        if (bed.id !== bedId) return bed;
+        const existing = bed.squares[squareKey] || [];
+        return {
+          ...bed,
+          squares: {
+            ...bed.squares,
+            [squareKey]: existing.map((p) =>
+              p.id === plantingId ? { ...p, ...updates } : p
+            ),
+          },
+        };
+      })
+    );
+  };
+
+  // Remove a planting from a square
+  const removePlanting = (bedId: number, squareKey: SquareKey, plantingId: string) => {
+    setActiveGardenBeds(
+      beds.map((bed) => {
+        if (bed.id !== bedId) return bed;
+        const existing = bed.squares[squareKey] || [];
+        const filtered = existing.filter((p) => p.id !== plantingId);
+        // If no plantings left, remove the square entry entirely
+        if (filtered.length === 0) {
+          const { [squareKey]: _, ...rest } = bed.squares;
+          return { ...bed, squares: rest };
+        }
+        return {
+          ...bed,
+          squares: {
+            ...bed.squares,
+            [squareKey]: filtered,
+          },
+        };
+      })
+    );
+  };
+
+  // Handle crop selection from CropPicker (called from PlantingCalendar)
+  const handleCropSelect = (cropKey: CropKey | null) => {
+    if (selectedBed === null || !selectedSquare || !selectedPlantDate || !cropKey) {
+      setShowCropPicker(false);
+      return;
+    }
+
+    const squareKey = `${selectedSquare.x}-${selectedSquare.y}` as SquareKey;
+    addPlanting(selectedBed, squareKey, cropKey, selectedPlantDate);
+    setShowCropPicker(false);
+    setSelectedPlantDate(null);
+  };
+
+  // Called from PlantingCalendar when user wants to add a planting at a date
+  const handleRequestAddPlanting = (plantDate: string) => {
+    setSelectedPlantDate(plantDate);
+    setShowCropPicker(true);
+  };
+
+  // Compute all plantings for the timeline view
+  const allPlantings = useMemo<SquareTimelineRow[]>(() => {
+    const rows: SquareTimelineRow[] = [];
+
     beds.forEach((bed) => {
-      Object.entries(bed.squares).forEach(([key, data]) => {
-        const crop = CROPS[data.crop];
-        if (!crop) return;
+      Object.entries(bed.squares).forEach(([squareKey, plantings]) => {
+        if (!plantings || plantings.length === 0) return;
 
-        let plantStart: Date | undefined;
-        let plantEnd: Date | undefined;
+        const plantingData = plantings.map((planting) => {
+          const crop = CROPS[planting.crop];
+          if (!crop) return null;
 
-        if (data.plantingType === 'fall' && crop.fallPlanting) {
-          plantStart = parseDate(crop.fallPlanting.start, year);
-          plantEnd = parseDate(crop.fallPlanting.end, year);
-        } else if (crop.transplantDate) {
-          plantStart = parseDate(crop.transplantDate.start, year);
-          plantEnd = parseDate(crop.transplantDate.end, year);
-        } else if (crop.plantOutdoors) {
-          plantStart = parseDate(crop.plantOutdoors.start, year);
-          plantEnd = parseDate(crop.plantOutdoors.end, year);
+          const plantDate = parseDate(planting.plantDate, year);
+          const { harvestStart, harvestEnd } = calculateHarvestDates(
+            planting.plantDate,
+            crop.daysToHarvest,
+            crop.harvestWindow || 14,
+            year
+          );
+
+          // Handle year rollover for crops like garlic (planted Oct, harvested July)
+          // If harvestEnd is before plantDate in same year, it rolled over to next year
+          if (harvestEnd < plantDate) {
+            harvestEnd.setFullYear(harvestEnd.getFullYear() + 1);
+          }
+
+          return {
+            id: planting.id,
+            crop: planting.crop,
+            cropData: crop,
+            plantDate,
+            harvestEnd,
+          };
+        }).filter((p): p is NonNullable<typeof p> => p !== null);
+
+        if (plantingData.length > 0) {
+          rows.push({
+            bedId: bed.id,
+            bedName: bed.name,
+            squareKey,
+            plantings: plantingData,
+          });
         }
-
-        let harvestStart: Date | undefined;
-        let harvestEnd: Date | undefined;
-        if (plantStart) {
-          harvestStart = new Date(plantStart);
-          harvestStart.setDate(harvestStart.getDate() + crop.daysToHarvest);
-          harvestEnd = new Date(harvestStart);
-          harvestEnd.setDate(harvestEnd.getDate() + (crop.harvestWindow || 14));
-        }
-
-        plantings.push({
-          bed: bed.name,
-          square: key,
-          crop: data.crop,
-          cropData: crop,
-          plantingType: data.plantingType,
-          plantStart,
-          plantEnd,
-          harvestStart,
-          harvestEnd,
-        });
       });
     });
-    return plantings.sort((a, b) => (a.plantStart || new Date()).getTime() - (b.plantStart || new Date()).getTime());
+
+    // Sort by first planting date in each row
+    return rows.sort((a, b) => {
+      const aFirst = a.plantings[0]?.plantDate || new Date();
+      const bFirst = b.plantings[0]?.plantDate || new Date();
+      return aFirst.getTime() - bFirst.getTime();
+    });
   }, [beds, year]);
 
   const frostDates = {
@@ -163,12 +214,16 @@ export function GardenPlanner() {
     firstFall: parseDate(activeGarden.frostDates.firstFall, year),
   };
 
-  const currentCrop: CropKey | null =
-    selectedBed !== null && selectedSquare
-      ? (beds
-        .find((b) => b.id === selectedBed)
-        ?.squares[`${selectedSquare.x}-${selectedSquare.y}` as SquareKey]?.crop ?? null)
-      : null;
+  // Get current square's plantings for the PlantingCalendar
+  const currentSquarePlantings: Planting[] = useMemo(() => {
+    if (selectedBed === null || !selectedSquare) return [];
+    const bed = beds.find((b) => b.id === selectedBed);
+    if (!bed) return [];
+    const squareKey = `${selectedSquare.x}-${selectedSquare.y}` as SquareKey;
+    return bed.squares[squareKey] || [];
+  }, [selectedBed, selectedSquare, beds]);
+
+  const selectedBedData = beds.find((b) => b.id === selectedBed);
 
   return (
     <div style={styles.container}>
@@ -214,7 +269,6 @@ export function GardenPlanner() {
                 onRemove={() => removeBed(bed.id)}
                 onUpdateSize={updateBedSize}
                 onUpdateName={updateBedName}
-                onTogglePlanting={togglePlantingType}
                 canRemove={beds.length > 1}
               />
             ))}
@@ -226,7 +280,7 @@ export function GardenPlanner() {
 
         {activeTab === 'timeline' && (
           <TimelineView
-            plantings={allPlantings}
+            rows={allPlantings}
             frostDates={frostDates}
             currentMonth={timelineMonth}
             onMonthChange={setTimelineMonth}
@@ -236,19 +290,40 @@ export function GardenPlanner() {
         {activeTab === 'crops' && <CropGuide />}
       </main>
 
-      {showCropPicker && (
-        <CropPicker
-          onSelect={assignCrop}
+      {showPlantingCalendar && selectedBedData && selectedSquare && (
+        <PlantingCalendar
+          bedName={selectedBedData.name}
+          squareKey={`${selectedSquare.x}-${selectedSquare.y}` as SquareKey}
+          plantings={currentSquarePlantings}
+          frostDates={activeGarden.frostDates}
+          onAddPlanting={(plantDate) => handleRequestAddPlanting(plantDate)}
+          onUpdatePlanting={(plantingId, updates) => {
+            const squareKey = `${selectedSquare.x}-${selectedSquare.y}` as SquareKey;
+            updatePlanting(selectedBedData.id, squareKey, plantingId, updates);
+          }}
+          onDeletePlanting={(plantingId) => {
+            const squareKey = `${selectedSquare.x}-${selectedSquare.y}` as SquareKey;
+            removePlanting(selectedBedData.id, squareKey, plantingId);
+          }}
           onClose={() => {
-            setShowCropPicker(false);
+            setShowPlantingCalendar(false);
             setSelectedSquare(null);
             setSelectedBed(null);
           }}
-          currentCrop={currentCrop}
+        />
+      )}
+
+      {showCropPicker && (
+        <CropPicker
+          onSelect={handleCropSelect}
+          onClose={() => {
+            setShowCropPicker(false);
+            setSelectedPlantDate(null);
+          }}
+          currentCrop={null}
+          hideCurrentCrop
         />
       )}
     </div>
   );
 }
-
-
