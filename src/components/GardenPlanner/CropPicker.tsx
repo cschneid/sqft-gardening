@@ -6,9 +6,11 @@ interface CropPickerProps {
   onSelect: (cropKey: CropKey | null) => void;
   onClose: () => void;
   currentCrop: CropKey | null;
+  /** When true, hides the "Clear Square" option (used in PlantingCalendar context) */
+  hideCurrentCrop?: boolean;
 }
 
-export function CropPicker({ onSelect, onClose, currentCrop }: CropPickerProps) {
+export function CropPicker({ onSelect, onClose, currentCrop, hideCurrentCrop }: CropPickerProps) {
   const [seasonFilter, setSeasonFilter] = useState<'all' | CropSeason>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +85,7 @@ export function CropPicker({ onSelect, onClose, currentCrop }: CropPickerProps) 
         </div>
 
         <div style={styles.cropGrid}>
-          {currentCrop && (
+          {currentCrop && !hideCurrentCrop && (
             <button style={{ ...styles.cropOption, ...styles.clearOption }} onClick={() => onSelect(null)}>
               <span style={styles.cropEmoji}>🚫</span>
               <span style={styles.cropName}>Clear Square</span>
